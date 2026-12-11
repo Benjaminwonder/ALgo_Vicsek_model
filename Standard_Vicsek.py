@@ -58,12 +58,17 @@ def knn_neighbors(positions, k):
 
 # Calculating the average heading of an agent or a point
 def average_heading(headings, neigh):
-    """Vector average. Empty list is undefined; the caller keeps the old heading."""
+
+    """Vector average. When we have empty list is undefined, the caller keeps the old heading.
+    A zero direction-vector sum also returns None, so the caller keeps the heading """
+
     sx = 0.0
     sy = 0.0
     for j in neigh:
         sx += math.cos(headings[j])
         sy += math.sin(headings[j])
+    if sx * sx + sy * sy < 1e-12:
+        return None          # caller keeps the old heading
     return math.atan2(sy, sx)
 
 # Updating the model with position changes, lists, speed, noise.
@@ -76,8 +81,11 @@ def vicsek_step(positions, headings, lists, speed, noise, dt):
             new_headings[i] = headings[i]
         else:
             avg = average_heading(headings, lists[i])
-            xi = random.uniform(-noise / 2.0, noise / 2.0)
-            new_headings[i] = avg + xi
+            if avg is None:
+                new_headings[i] = headings[i]   # zero vector sum
+            else:
+                xi = random.uniform(-noise / 2.0, noise / 2.0)
+                new_headings[i] = avg + xi
     for i in range(n):
         headings[i] = new_headings[i]
         positions[i][0] += speed * dt * math.cos(headings[i])
